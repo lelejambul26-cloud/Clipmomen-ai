@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>CLIPMOMEN AI — Pemotong Video Otomatis Lokal iPhone</title>
+  <meta name="description" content="Aplikasi AI-assisted auto video clipper 100% lokal untuk Safari iPhone. Analisis audio, visual, subtitle, crop 9:16, dan render di perangkat tanpa upload ke server." />
+  <meta name="theme-color" content="#070a14" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="CLIPMOMEN AI" />
+  <meta name="format-detection" content="telephone=no" />
+
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/svg+xml" href="./icons/favicon.svg" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sticky Mobile Header -->
+    <header class="app-header">
+      <div class="brand">
+        <img src="./icons/icon-192.png" alt="CLIPMOMEN AI Logo" class="brand-logo" width="34" height="34" />
+        <div class="brand-text">
+          <span class="brand-title">CLIPMOMEN AI</span>
+          <span class="brand-sub">iPhone Local Edition</span>
+        </div>
+      </div>
+      <div class="privacy-badge" id="privacyBadge" title="Semua file diproses di perangkat ini">
+        <span aria-hidden="true">●</span> 100% Lokal
+      </div>
+    </header>
+
+    <!-- Main Views -->
+    <main class="main-content" id="mainContent">
+      <!-- 1. HOME -->
+      <section id="view-home" class="view-section is-active" aria-label="Beranda"></section>
+
+      <!-- 2. AUTO CLIPPER -->
+      <section id="view-clipper" class="view-section" aria-label="Auto Clipper"></section>
+
+      <!-- 3. HASIL KLIP -->
+      <section id="view-results" class="view-section" aria-label="Hasil Klip"></section>
+
+      <!-- 4. RIWAYAT -->
+      <section id="view-history" class="view-section" aria-label="Riwayat Proyek"></section>
+
+      <!-- 5. PENGATURAN -->
+      <section id="view-settings" class="view-section" aria-label="Pengaturan"></section>
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav" aria-label="Navigasi Utama" id="bottomNav">
+      <button type="button" class="nav-btn is-active" data-nav="home" id="nav-home">
+        <span class="nav-ico" data-icon="home"></span>
+        <span>Home</span>
+      </button>
+      <button type="button" class="nav-btn" data-nav="clipper" id="nav-clipper">
+        <span class="nav-ico" data-icon="sparkles"></span>
+        <span>Auto Clipper</span>
+      </button>
+      <button type="button" class="nav-btn" data-nav="results" id="nav-results">
+        <span class="nav-ico" data-icon="scissors"></span>
+        <span>Hasil Klip</span>
+        <span class="nav-badge hidden" id="resultsBadge">0</span>
+      </button>
+      <button type="button" class="nav-btn" data-nav="history" id="nav-history">
+        <span class="nav-ico" data-icon="history"></span>
+        <span>Riwayat</span>
+      </button>
+      <button type="button" class="nav-btn" data-nav="settings" id="nav-settings">
+        <span class="nav-ico" data-icon="settings"></span>
+        <span>Pengaturan</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Hidden file pickers for iOS Photos / Files -->
+  <input
+    type="file"
+    id="videoFileInput"
+    class="visually-hidden"
+    accept="video/*"
+    multiple
+  />
+  <input
+    type="file"
+    id="transcriptFileInput"
+    class="visually-hidden"
+    accept=".srt,.vtt,.txt,text/plain"
+  />
+  <input
+    type="file"
+    id="subtitleImportInput"
+    class="visually-hidden"
+    accept=".srt,.vtt,.txt,text/plain"
+  />
+
+  <!-- Full-Screen Mobile Editor Modal -->
+  <div class="editor-modal" id="editorModal" role="dialog" aria-modal="true" aria-label="Editor Klip Mobile"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
