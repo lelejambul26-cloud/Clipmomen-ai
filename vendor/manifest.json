@@ -1,0 +1,5 @@
+{
+  "ffmpegWasm": false,
+  "whisperWasm": false,
+  "note": "Ubah ke true hanya jika Anda telah menaruh file model lokal di folder vendor/ffmpeg/ atau vendor/whisper/. Aplikasi tidak mengunduh model dari internet secara otomatis."
+}
