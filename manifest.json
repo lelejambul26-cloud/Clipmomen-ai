@@ -1,0 +1,33 @@
+{
+  "name": "CLIPMOMEN AI – Pemotong Video Lokal iPhone",
+  "short_name": "CLIPMOMEN AI",
+  "description": "AI-assisted automatic video clipper 100% lokal di Safari iPhone. Tanpa server, tanpa upload video, tanpa API eksternal.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#070a14",
+  "theme_color": "#070a14",
+  "lang": "id",
+  "categories": ["photo", "video", "productivity", "utilities"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
