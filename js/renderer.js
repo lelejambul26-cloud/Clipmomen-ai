@@ -159,17 +159,35 @@ async function renderWithWebCodecs({
   canvas.height = resPreset.height;
   const ctx = canvas.getContext('2d');
 
-  // Optional AAC audio extraction & encoding
+  // Audio is required: if AAC decode/encode is unavailable, fall back to MediaRecorder.
+  // Never silently produce a muted MP4 when the source clip contains audio.
   let audioSlice = null;
   let audioEncoder = null;
   let encodeAudio = false;
-  if (probe.audioConfig) {
-    onProgress?.({ pct: 6, message: 'Menyiapkan trek audio AAC lokal…', frame: 0, totalFrames });
-    audioSlice = await extractAudioSlice(file, start, end);
-    if (audioSlice) {
-      encodeAudio = true;
-    }
+  if (!probe.audioConfig || typeof AudioEncoder === 'undefined' || typeof AudioData === 'undefined') {
+    throw new Error('AAC WebCodecs tidak tersedia; beralih ke perekam audio native.');
   }
+  onProgress?.({ pct: 6, message: 'Menyiapkan trek audio AAC lokal…', frame: 0, totalFrames });
+  audioSlice = await extractAudioSlice(file, start, end);
+  if (!audioSlice) {
+    throw new Error('Safari tidak dapat membaca audio sumber; mencoba perekam native.');
+  }
+  const aCfg = {
+    codec: 'mp4a.40.2',
+    sampleRate: audioSlice.sampleRate,
+    numberOfChannels: audioSlice.channels,
+    bitrate: audioSlice.channels === 1 ? 96_000 : 128_000,
+  };
+  let audioSupport;
+  try {
+    audioSupport = await AudioEncoder.isConfigSupported(aCfg);
+  } catch {
+    throw new Error('Pemeriksaan encoder AAC gagal; mencoba perekam native.');
+  }
+  if (!audioSupport?.supported) {
+    throw new Error('Encoder AAC tidak didukung; mencoba perekam native.');
+  }
+  encodeAudio = true;
 
   const muxer = new SimpleMp4Muxer({
     width: resPreset.width,
@@ -206,40 +224,32 @@ async function renderWithWebCodecs({
   };
   videoEncoder.configure(vCfg);
 
-  if (encodeAudio && audioSlice) {
-    try {
-      const aCfg = {
-        codec: 'mp4a.40.2',
-        sampleRate: audioSlice.sampleRate,
-        numberOfChannels: audioSlice.channels,
-        bitrate: audioSlice.channels === 1 ? 96_000 : 128_000,
-      };
-      const sup = await AudioEncoder.isConfigSupported(aCfg);
-      if (!sup?.supported) {
-        encodeAudio = false;
-        muxer.hasAudio = false;
-      } else {
-        audioEncoder = new AudioEncoder({
-          output: (chunk, meta) => {
-            const buf = new Uint8Array(chunk.byteLength);
-            chunk.copyTo(buf);
-            muxer.addAudioChunk(buf, {
-              timestampUs: chunk.timestamp,
-              durationUs: chunk.duration || Math.round((1024 / audioSlice.sampleRate) * 1_000_000),
-              description: meta?.decoderConfig?.description || null,
-            });
-          },
-          error: () => {
-            // Non-fatal fallback: keep rendered video even if AAC encoder fails mid-way
-            encodeAudio = false;
-          },
+  let audioEncoderError = null;
+  try {
+    audioEncoder = new AudioEncoder({
+      output: (chunk, meta) => {
+        const buf = new Uint8Array(chunk.byteLength);
+        chunk.copyTo(buf);
+        muxer.addAudioChunk(buf, {
+          timestampUs: chunk.timestamp,
+          durationUs: chunk.duration || Math.round((1024 / audioSlice.sampleRate) * 1_000_000),
+          description: meta?.decoderConfig?.description || null,
         });
-        audioEncoder.configure(aCfg);
-      }
-    } catch {
-      encodeAudio = false;
-      muxer.hasAudio = false;
-    }
+      },
+      error: (err) => {
+        audioEncoderError = err || new Error('Encoder AAC gagal.');
+      },
+    });
+    audioEncoder.configure(aCfg);
+  } catch (err) {
+    try { audioEncoder?.close(); } catch { /* Ignore */ }
+    try { videoEncoder.close(); } catch { /* Ignore */ }
+    video.pause();
+    video.removeAttribute('src');
+    video.load();
+    canvas.width = 0;
+    canvas.height = 0;
+    throw new Error(`Encoder AAC gagal disiapkan: ${err?.message || 'tidak diketahui'}`);
   }
 
   try {
@@ -308,6 +318,9 @@ async function renderWithWebCodecs({
         ad.close();
       }
       await audioEncoder.flush();
+      if (audioEncoderError) {
+        throw new Error(`Encoding audio AAC gagal: ${audioEncoderError.message || 'error'}`);
+      }
     }
 
     onProgress?.({ pct: 96, message: 'Membungkus file MP4 lokal…', frame: totalFrames, totalFrames });
@@ -423,6 +436,19 @@ async function renderWithMediaRecorder({
     }
   } else {
     video.muted = true;
+  }
+
+  if (!audioConnected) {
+    canvasStream.getTracks().forEach((track) => track.stop());
+    if (audioCtx?.close) {
+      try { await audioCtx.close(); } catch { /* Ignore */ }
+    }
+    video.pause();
+    video.removeAttribute('src');
+    video.load();
+    canvas.width = 0;
+    canvas.height = 0;
+    throw new Error('Audio tidak dapat dihubungkan ke perekam native pada browser ini. Coba Safari terbaru dan pastikan video sumber memiliki audio.');
   }
 
   const combinedStream = new MediaStream(tracks);
